@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HJ Lab | فرار از آزمایشگاه</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mirza:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0a0606;
+    --bg-panel: #160d0d;
+    --bg-panel-2: #1e1212;
+    --red-deep: #6e1420;
+    --red-bright: #c81e34;
+    --red-glow: #ff2d42;
+    --iron: #332423;
+    --iron-light: #4a3634;
+    --text: #ede1dd;
+    --text-dim: #a98f8c;
+    --amber-warn: #e2a13d;
+    --green-ok: #4caf6d;
+  }
+
+  *{ box-sizing: border-box; }
+
+  html, body{
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Mirza', serif;
+    font-weight: 600;
+    min-height: 100vh;
+  }
+
+  body{
+    background:
+      radial-gradient(ellipse at 50% -10%, rgba(200,30,52,0.18), transparent 55%),
+      radial-gradient(ellipse at 100% 100%, rgba(110,20,32,0.12), transparent 60%),
+      var(--bg);
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  .scanlines{
+    pointer-events: none;
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(0,0,0,0) 0px,
+      rgba(0,0,0,0) 2px,
+      rgba(255,255,255,0.012) 3px,
+      rgba(0,0,0,0) 4px
+    );
+    mix-blend-mode: overlay;
+    animation: flicker 7s infinite;
+  }
+  @keyframes flicker{
+    0%, 96%, 100% { opacity: 1; }
+    97% { opacity: 0.85; }
+    98% { opacity: 1; }
+  }
+
+  .app{
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 22px 18px 60px;
+    position: relative;
+    z-index: 1;
+  }
+  .app.hidden{ display: none; }
+
+  /* ---------- TOP BAR ---------- */
+  .topbar{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 1px solid var(--iron);
+    padding-bottom: 14px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+  .brand{
+    font-size: 13px;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+    border: 1px solid var(--iron-light);
+    padding: 4px 10px;
+    border-radius: 3px;
+    direction: ltr;
+    font-family: 'Mirza', serif;
+  }
+  .game-title{
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--red-glow);
+    text-shadow: 0 0 6px rgba(255,45,66,0.6), 2px 0 0 rgba(110,20,32,0.9), -2px 0 0 rgba(110,20,32,0.5);
+  }
+  .timer{
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--text);
+    background: var(--bg-panel);
+    border: 1px solid var(--red-deep);
+    border-radius: 4px;
+    padding: 6px 14px;
+    direction: ltr;
+    letter-spacing: 1px;
+    box-shadow: inset 0 0 10px rgba(200,30,52,0.15);
+  }
+  .timer.warn{
+    color: var(--amber-warn);
+    border-color: var(--amber-warn);
+    animation: warnPulse 1s infinite;
+  }
+  @keyframes warnPulse{
+    0%, 100% { box-shadow: inset 0 0 10px rgba(226,161,61,0.15); }
+    50% { box-shadow: inset 0 0 18px rgba(226,161,61,0.45); }
+  }
+
+  /* ---------- VITALS STRIP ---------- */
+  .vitals{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    background: var(--bg-panel);
+    border: 1px solid var(--iron);
+    border-radius: 6px;
+    padding: 10px 12px;
+    margin-bottom: 18px;
+  }
+  .vital-card{
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 15px;
+    color: var(--text-dim);
+    background: var(--bg-panel-2);
+    border: 1px solid var(--iron);
+    border-radius: 20px;
+    padding: 4px 10px 4px 6px;
+  }
+  .vital-dot{
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--red-glow);
+    box-shadow: 0 0 5px var(--red-glow);
+    animation: pulseDot 1.6s ease-in-out infinite;
+    flex-shrink: 0;
+  }
+  .vital-card:nth-child(2) .vital-dot{ animation-delay: .2s; }
+  .vital-card:nth-child(3) .vital-dot{ animation-delay: .4s; }
+  .vital-card:nth-child(4) .vital-dot{ animation-delay: .6s; }
+  .vital-card:nth-child(5) .vital-dot{ animation-delay: .8s; }
+  .vital-card:nth-child(6) .vital-dot{ animation-delay: 1.0s; }
+  .vital-card:nth-child(7) .vital-dot{ animation-delay: 1.2s; }
+  @keyframes pulseDot{
+    0%, 100% { opacity: 0.4; transform: scale(0.85); }
+    50% { opacity: 1; transform: scale(1.15); }
+  }
+
+  /* ---------- PROGRESS STEPS ---------- */
+  .progress{
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 20px;
+  }
+  .step{
+    flex: 1;
+    text-align: center;
+    font-size: 14px;
+    color: var(--text-dim);
+    border-bottom: 3px solid var(--iron);
+    padding-bottom: 8px;
+    transition: all .3s ease;
+  }
+  .step .num{
+    display: block;
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+  .step.current{
+    color: var(--red-glow);
+    border-color: var(--red-glow);
+  }
+  .step.done{
+    color: var(--green-ok);
+    border-color: var(--green-ok);
+  }
+
+  /* ---------- STAGE CARD ---------- */
+  .stage-card{
+    background: linear-gradient(180deg, var(--bg-panel), var(--bg-panel-2));
+    border: 1px solid var(--iron-light);
+    border-radius: 8px;
+    padding: 26px 22px;
+    box-shadow: 0 0 30px rgba(0,0,0,0.5), inset 0 0 40px rgba(110,20,32,0.08);
+    position: relative;
+  }
+  .stage{ display: none; }
+  .stage.active{ display: block; animation: fadeIn .5s ease; }
+  @keyframes fadeIn{
+    from{ opacity: 0; transform: translateY(8px); }
+    to{ opacity: 1; transform: translateY(0); }
+  }
+
+  .room-name{
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--red-glow);
+    margin: 0 0 4px;
+  }
+  .room-flavor{
+    font-size: 16px;
+    color: var(--text-dim);
+    margin: 0 0 18px;
+    line-height: 1.8;
+  }
+  .puzzle-box{
+    background: rgba(0,0,0,0.35);
+    border: 1px dashed var(--iron-light);
+    border-radius: 6px;
+    padding: 16px;
+    font-size: 17px;
+    line-height: 2;
+    margin-bottom: 18px;
+  }
+  .cipher-text{
+    direction: ltr;
+    font-size: 30px;
+    letter-spacing: 6px;
+    color: var(--red-glow);
+    text-align: center;
+    text-shadow: 0 0 8px rgba(255,45,66,0.5);
+    margin: 10px 0;
+    font-weight: 700;
+  }
+
+  table.lever-table, table.capsule-table{
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+    font-size: 16px;
+  }
+  table.lever-table td, table.lever-table th,
+  table.capsule-table td, table.capsule-table th{
+    border: 1px solid var(--iron-light);
+    padding: 8px 10px;
+    text-align: center;
+  }
+  table.capsule-table th{ color: var(--red-glow); }
+  .status-dot{
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+  }
+  .status-green{ background: var(--green-ok); box-shadow: 0 0 6px var(--green-ok); }
+  .status-red{ background: var(--red-glow); box-shadow: 0 0 6px var(--red-glow); }
+
+  form.answer-form{
+    display:flex;
+    align-items:stretch;
+    gap:10px;
+    flex-wrap:nowrap;
+  }
+  .answer-form input[type="text"]{
+    flex:1;
+  }
+  .answer-form button{
+    white-space:nowrap;
+    flex-shrink:0;
+  }
+  input[type="text"]{
+    flex: 1;
+    min-width: 160px;
+    font-family: 'Mirza', serif;
+    font-weight: 600;
+    font-size: 20px;
+    background: #0d0808;
+    border: 1px solid var(--iron-light);
+    color: var(--text);
+    border-radius: 5px;
+    padding: 10px 14px;
+    direction: ltr;
+    text-align: center;
+  }
+  input[type="text"]:focus{
+    outline: none;
+    border-color: var(--red-glow);
+    box-shadow: 0 0 8px rgba(255,45,66,0.4);
+  }
+  button{
+    font-family: 'Mirza', serif;
+    font-weight: 700;
+    font-size: 18px;
+    background: var(--red-deep);
+    color: var(--text);
+    border: 1px solid var(--red-bright);
+    border-radius: 5px;
+    padding: 10px 22px;
+    cursor: pointer;
+    transition: background .2s ease, box-shadow .2s ease;
+  }
+  button:hover{
+    background: var(--red-bright);
+    box-shadow: 0 0 12px rgba(255,45,66,0.5);
+  }
+
+  .error-msg{
+    color: var(--amber-warn);
+    font-size: 16px;
+    margin: 10px 0 0;
+    min-height: 20px;
+  }
+  .shake{ animation: shake .4s; }
+  @keyframes shake{
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-8px); }
+    40% { transform: translateX(8px); }
+    60% { transform: translateX(-6px); }
+    80% { transform: translateX(6px); }
+  }
+
+  /* ---------- INTRO / OVERLAYS ---------- */
+  .overlay{
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: rgba(4,2,2,0.96);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .overlay.visible{ display: flex; }
+  .overlay-box{
+    max-width: 620px;
+    width: 100%;
+    background: linear-gradient(180deg, var(--bg-panel), var(--bg-panel-2));
+    border: 1px solid var(--red-deep);
+    border-radius: 10px;
+    padding: 30px 26px;
+    box-shadow: 0 0 50px rgba(200,30,52,0.25);
+    text-align: center;
+  }
+  .overlay-box h1{
+    font-size: 32px;
+    color: var(--red-glow);
+    margin: 0 0 14px;
+    text-shadow: 0 0 8px rgba(255,45,66,0.5);
+  }
+  .overlay-box p{
+    font-size: 17px;
+    line-height: 2;
+    color: var(--text-dim);
+    text-align: right;
+    margin-bottom: 10px;
+  }
+  .overlay-box .final-brand{
+    margin-top: 20px;
+    font-size: 14px;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+    border-top: 1px solid var(--iron);
+    padding-top: 14px;
+    direction: ltr;
+  }
+  .overlay-box .elapsed{
+    font-size: 22px;
+    color: var(--green-ok);
+    font-weight: 700;
+    margin: 16px 0;
+  }
+  .overlay-box button{ margin-top: 10px; }
+
+  @media (max-width: 560px){
+    .game-title{ font-size: 22px; }
+    .timer{ font-size: 20px; padding: 5px 10px; }
+    .step .num{ font-size: 15px; }
+    .step{ font-size: 12px; }
+    .cipher-text{ font-size: 22px; letter-spacing: 3px; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .scanlines, .vital-dot, .timer.warn{ animation: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="scanlines"></div>
+
+<!-- ================= INTRO OVERLAY ================= -->
+<div class="overlay visible" id="introOverlay">
+  <div class="overlay-box">
+    <h1>HJ LAB</h1>
+    <p>
+      دکتر هونگ‌جونگ، دانشمندِ گردانندهٔ آزمایشگاه HJ Lab، هفت نفر رو اسیر کرده:
+      سونگهوا، یونهو، یوسانگ، سان، مینگی، وویونگ و جونگهو.
+    </p>
+    <p>
+      یه راه ورود مخفی به آزمایشگاه پیدا کردی. هونگ‌جونگ الان بیرونه، ولی تا یک ساعت دیگه برمی‌گرده.
+      باید از ۴ اتاق رمزدار عبور کنی، رمز هرکدوم رو پیدا کنی و قبل از برگشتنش هر ۷ نفر رو آزاد کنی.
+    </p>
+    <p>
+      اگه رمزی اشتباه وارد بشه، در باز نمی‌شه. زمان زیادی نداری. موفق باشی.
+    </p>
+    <button id="startBtn" type="button">ورود به آزمایشگاه</button>
+  </div>
+</div>
+
+<!-- ================= WIN OVERLAY ================= -->
+<div class="overlay" id="winOverlay">
+  <div class="overlay-box">
+    <h1>موفق شدی</h1>
+    <p>
+      هر ۷ کپسول باز شد. سونگهوا، یونهو، یوسانگ، سان، مینگی، وویونگ و جونگهو از HJ Lab بیرون اومدن،
+      درست قبل از اینکه هونگ‌جونگ برگرده.
+    </p>
+    <div class="elapsed" id="elapsedText"></div>
+    <div class="final-brand">بازی‌های بیشتر در AteezTraceZiles</div>
+  </div>
+</div>
+
+<!-- ================= LOSE OVERLAY ================= -->
+<div class="overlay" id="loseOverlay">
+  <div class="overlay-box">
+    <h1>زمان تمام شد</h1>
+    <p>
+      صدای در آسانسور می‌پیچه. هونگ‌جونگ برگشته و تو هنوز همهٔ اسیرها رو آزاد نکردی.
+    </p>
+    <button id="restartBtn" type="button">شروع دوباره</button>
+  </div>
+</div>
+
+<!-- ================= MAIN APP ================= -->
+<div class="app hidden" id="app">
+
+  <div class="topbar">
+    <div class="brand">AteezTraceZiles</div>
+    <div class="game-title">HJ LAB</div>
+    <div class="timer" id="timer">60:00</div>
+  </div>
+
+  <div class="vitals" id="vitals">
+    <div class="vital-card"><span class="vital-dot"></span>سونگهوا</div>
+    <div class="vital-card"><span class="vital-dot"></span>یونهو</div>
+    <div class="vital-card"><span class="vital-dot"></span>یوسانگ</div>
+    <div class="vital-card"><span class="vital-dot"></span>سان</div>
+    <div class="vital-card"><span class="vital-dot"></span>مینگی</div>
+    <div class="vital-card"><span class="vital-dot"></span>وویونگ</div>
+    <div class="vital-card"><span class="vital-dot"></span>جونگهو</div>
+  </div>
+
+  <div class="progress" id="progress">
+    <div class="step" data-step="1"><span class="num">۱</span>سالن پذیرش</div>
+    <div class="step" data-step="2"><span class="num">۲</span>آزمایشگاه شیمی</div>
+    <div class="step" data-step="3"><span class="num">۳</span>اتاق سرورها</div>
+    <div class="step" data-step="4"><span class="num">۴</span>اتاق فرمان</div>
+  </div>
+
+  <div class="stage-card">
+
+    <!-- STAGE 1 -->
+    <section class="stage active" id="stage1">
+      <h2 class="room-name">سالن پذیرش</h2>
+      <p class="room-flavor">
+        اولین دری که جلوت هست، در ورودی سالن پذیرش آزمایشگاست. کنار در، یه دستگاه توزین قدیمی با یه برگهٔ مچاله‌شده روشه.
+      </p>
+      <div class="puzzle-box">
+        روی برگه نوشته شده:<br><br>
+        «ویال بنفش‌رنگ ۴ واحد وزن داره و ویال زردرنگ ۶ واحد.<br>
+        ۳ ویال بنفش رو با ۲ ویال زرد جمع بزن، حاصل رو در تعداد اسیرهای این آزمایشگاه (۷ نفر) ضرب کن،
+        بعد ۵ واحد از جواب کم کن.<br>
+        عددی که به دست میاد، رمز دره.»
+      </div>
+      <div class="answer-form" id="form1">
+        <input type="text" id="input1" placeholder="رمز عددی" autocomplete="off">
+        <button type="button" id="submit1">باز کردن قفل</button>
+      </div>
+      <p class="error-msg" id="err1"></p>
+    </section>
+
+    <!-- STAGE 2 -->
+    <section class="stage" id="stage2">
+      <h2 class="room-name">آزمایشگاه شیمی</h2>
+      <p class="room-flavor">
+        وارد آزمایشگاه شیمی می‌شی. یه مانیتور شکسته گوشهٔ اتاق، بی‌وقفه یه پیام رمزی رو نشون می‌ده.
+      </p>
+      <div class="puzzle-box">
+        هر حرفِ پیام، ۳ حرف در الفبای انگلیسی جلوتر از حرف اصلیه.<br>
+        هر حرف رو ۳ تا به عقب برگردون تا عبارت درست به دست بیاد، و اون رو با حروف کوچک انگلیسی وارد کن.
+        <div class="cipher-text">VHRQJFVV</div>
+      </div>
+      <div class="answer-form" id="form2">
+        <input type="text" id="input2" placeholder="name" autocomplete="off">
+        <button type="button" id="submit2">باز کردن قفل</button>
+      </div>
+      <p class="error-msg" id="err2"></p>
+    </section>
+
+    <!-- STAGE 3 -->
+    <section class="stage" id="stage3">
+      <h2 class="room-name">اتاق سرورها</h2>
+      <p class="room-flavor">
+        تابلوی برق اضطراری این اتاق ۴ اهرم داره: A، B، C و D. یادداشت‌هایی پای تابلو پخش شده.
+      </p>
+      <div class="puzzle-box">
+        ۱. اهرم A و اهرم C همیشه در وضعیت مخالف هم هستن؛ یکی روشن، اون یکی خاموش.<br>
+        ۲. اگه اهرم B روشن باشه، اهرم D هم باید روشن باشه.<br>
+        ۳. دقیقاً باید ۲ اهرم روشن باشه، نه بیشتر نه کمتر.<br>
+        ۴. اهرم A روشنه.<br><br>
+        رمز رو به ترتیب A-B-C-D بنویس؛ برای روشن عدد ۱ و برای خاموش عدد ۰ (مثال: 1010).
+      </div>
+      <div class="answer-form" id="form3">
+        <input type="text" id="input3" placeholder="0000" autocomplete="off">
+        <button type="button" id="submit3">باز کردن قفل</button>
+      </div>
+      <p class="error-msg" id="err3"></p>
+    </section>
+
+    <!-- STAGE 4 -->
+    <section class="stage" id="stage4">
+      <h2 class="room-name">اتاق فرمان</h2>
+      <p class="room-flavor">
+        آخرین در، جایی که کپسول‌های انجماد قرار دارن. روی مانیتور اصلی، وضعیت هر ۷ کپسول رو می‌بینی.
+      </p>
+      <div class="puzzle-box">
+        <table class="capsule-table">
+          <tr><th>شماره</th><th>اسیر</th><th>وضعیت</th></tr>
+          <tr><td>۱</td><td>سونگهوا</td><td><span class="status-dot status-red"></span></td></tr>
+          <tr><td>۲</td><td>یونهو</td><td><span class="status-dot status-green"></span></td></tr>
+          <tr><td>۳</td><td>یوسانگ</td><td><span class="status-dot status-red"></span></td></tr>
+          <tr><td>۴</td><td>سان</td><td><span class="status-dot status-green"></span></td></tr>
+          <tr><td>۵</td><td>مینگی</td><td><span class="status-dot status-red"></span></td></tr>
+          <tr><td>۶</td><td>وویونگ</td><td><span class="status-dot status-green"></span></td></tr>
+          <tr><td>۷</td><td>جونگهو</td><td><span class="status-dot status-red"></span></td></tr>
+        </table>
+        <br>
+        رمز نهایی رو با کنار هم گذاشتن شمارهٔ کپسول‌هایی که چراغشون سبزه بساز؛ از کوچیک به بزرگ.
+      </div>
+      <div class="answer-form" id="form4">
+        <input type="text" id="input4" placeholder="رمز نهایی" autocomplete="off">
+        <button type="button" id="submit4">آزاد کردن اسیرها</button>
+      </div>
+      <p class="error-msg" id="err4"></p>
+    </section>
+
+  </div>
+</div>
+
+<script>
+  const TOTAL_TIME = 3600; // 1 hour in seconds
+  const ANSWERS = {
+    1: '163',
+    2: 'seongcss',
+    3: '1001',
+    4: '246'
+  };
+
+  let remaining = TOTAL_TIME;
+  let timerInterval = null;
+
+  function formatTime(sec){
+    const m = Math.floor(sec / 60).toString().padStart(2, '0');
+    const s = (sec % 60).toString().padStart(2, '0');
+    return m + ':' + s;
+  }
+
+  function beginGame(){
+    document.getElementById('introOverlay').classList.remove('visible');
+    document.getElementById('app').classList.remove('hidden');
+    updateProgress(1);
+    startTimer();
+  }
+
+  function startTimer(){
+    const timerEl = document.getElementById('timer');
+    timerEl.textContent = formatTime(remaining);
+    timerInterval = setInterval(() => {
+      remaining--;
+      timerEl.textContent = formatTime(remaining);
+      if (remaining <= 300) {
+        timerEl.classList.add('warn');
+      }
+      if (remaining <= 0) {
+        clearInterval(timerInterval);
+        showLose();
+      }
+    }, 1000);
+  }
+
+  function updateProgress(n){
+    document.querySelectorAll('.step').forEach((el) => {
+      const step = parseInt(el.dataset.step, 10);
+      el.classList.toggle('done', step < n);
+      el.classList.toggle('current', step === n);
+    });
+  }
+
+  function goToStage(n){
+    document.querySelectorAll('.stage').forEach(s => s.classList.remove('active'));
+    document.getElementById('stage' + n).classList.add('active');
+    updateProgress(n);
+  }
+
+  function showErrorFor(stageNum){
+    const el = document.getElementById('err' + stageNum);
+    el.textContent = 'رمز اشتباهه. دوباره امتحان کن.';
+    el.classList.remove('shake');
+    void el.offsetWidth;
+    el.classList.add('shake');
+  }
+
+  function normalizeDigits(str){
+    const persian = '۰۱۲۳۴۵۶۷۸۹';
+    const arabic = '٠١٢٣٤٥٦٧٨٩';
+    return str.replace(/[۰-۹٠-٩]/g, (ch) => {
+      const pIdx = persian.indexOf(ch);
+      if (pIdx > -1) return pIdx;
+      const aIdx = arabic.indexOf(ch);
+      if (aIdx > -1) return aIdx;
+      return ch;
+    });
+  }
+
+  function checkStage(n){
+    const input = document.getElementById('input' + n);
+    const val = normalizeDigits(input.value.trim().toLowerCase());
+    const correct = ANSWERS[n].toLowerCase();
+
+    if (val === correct) {
+      document.getElementById('err' + n).textContent = '';
+      if (n < 4) {
+        goToStage(n + 1);
+      } else {
+        finishGame();
+      }
+    } else {
+      showErrorFor(n);
+    }
+  }
+
+  function finishGame(){
+    clearInterval(timerInterval);
+    const elapsed = TOTAL_TIME - remaining;
+    const m = Math.floor(elapsed / 60);
+    const s = elapsed % 60;
+    document.getElementById('elapsedText').textContent =
+      'زمان فرار: ' + m + ' دقیقه و ' + s + ' ثانیه';
+    document.getElementById('app').classList.add('hidden');
+    document.getElementById('winOverlay').classList.add('visible');
+  }
+
+  function showLose(){
+    document.getElementById('app').classList.add('hidden');
+    document.getElementById('loseOverlay').classList.add('visible');
+  }
+
+  document.getElementById('startBtn').addEventListener('click', beginGame);
+  document.getElementById('restartBtn').addEventListener('click', () => location.reload());
+
+  [1, 2, 3, 4].forEach((n) => {
+    document.getElementById('submit' + n).addEventListener('click', () => checkStage(n));
+    document.getElementById('input' + n).addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        checkStage(n);
+      }
+    });
+  });
+</script>
+
+</body>
+</html>
